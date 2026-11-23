@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.7
+
+For Termix 26.11.2 and later (plugin API 2.9). Termix 26.11.0 and 26.11.1 keep 1.0.6: this release does not run there, and they do not offer it.
+
+### Changed
+
+- OpenBao Secrets runs in its own process, and its tab, settings section, terminal toolbar button and side panel in sandboxed frames. What it does is the same as in 1.0.6.
+- The manifest asks for plugin API 2.9 and lists the hourly expiry sweep (`expiry-sweep`) in its `sandbox` block, as plugin API 2 needs. It needs Termix 26.11.2 or later.
+- Built with plugin SDK 2.11.0.
+
+### Security
+
+- **Termix API keys.** Termix 26.11.2 and later do not tell a plugin process whether a request came in on a Termix API key (`tmx_...`), so the admin's Connect, Disconnect and Test can't refuse an admin's API key as they do in 1.0.6 on Termix 26.11.0.
+
 ## 1.0.6
 
 Ready for plugin API 2. This release still runs only on plugin API 1 (Termix 26.11.0 and 26.11.1) and works as 1.0.5 does there. The release for Termix 26.11.2 and later follows with the switch.

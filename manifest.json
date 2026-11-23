@@ -1,7 +1,7 @@
 {
   "id": "openbao-secrets",
   "name": "OpenBao Secrets",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Keep secrets in OpenBao or HashiCorp Vault, type them at a terminal's password prompt, and let other plugins store theirs.",
   "author": {
     "name": "Coolroo"
@@ -25,8 +25,8 @@
   ],
   "env": [],
   "engine": {
-    "termix": ">=26.11.0",
-    "api": "^1.13"
+    "termix": ">=26.11.2",
+    "api": "^2.9"
   },
   "capabilities": [
     "db:own",
@@ -138,6 +138,14 @@
       "terminal.sendToActive",
       "terminal.toolbar",
       "terminal.sidePanel"
+    ]
+  },
+  "sandbox": {
+    "schedules": [
+      {
+        "id": "expiry-sweep",
+        "every": 3600000
+      }
     ]
   },
   "locales": "locales",
