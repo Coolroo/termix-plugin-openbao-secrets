@@ -1,7 +1,7 @@
 {
   "name": "termix-plugin-openbao-secrets",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "type": "module",
   "scripts": {
     "build": "termix-plugin build",
@@ -14,7 +14,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@termix-ssh/plugin-sdk": "1.0.22",
+    "@termix-ssh/plugin-sdk": "2.12.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^9.6.0",
@@ -38,7 +38,7 @@
     "vitest": "^4.1.11"
   },
   "peerDependencies": {
-    "@termix-ssh/plugin-sdk": "1.0.22",
+    "@termix-ssh/plugin-sdk": "2.12.0",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
     "react": "^19.2.8"

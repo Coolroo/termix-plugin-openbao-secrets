@@ -2,18 +2,25 @@
  * /plugin-api/openbao-secrets/..., behind core's login.
  *
  * - The Secrets tab: names and metadata, never a value (GET /secrets).
- * - Add, replace and delete. Shared secrets need manage-shared.
+ * - Add, replace and delete. Shared secrets need manage-shared. A person
+ *   does these: they are refused for a core API key.
  * - POST /type: the one route that answers with a value, for the terminal
  *   picker. It is audited, never cached, and refused for a core API key, so
  *   a script holding a key cannot read secrets through it.
  * - /admin/...: Connect, Disconnect and Test connection, for whoever may
  *   manage plugins (admin.plugins.manage), never for an API key.
  *
+ * Core sets req.apiKeyId on a request that came with a Termix API key
+ * (Termix 26.12.0), and the SDK's sessionOnly() answers 403 to it.
+ *
  * Every error is a status and a short message. None carries a value.
  */
 
 import type { NextFunction, Request, Response, Router } from "express";
-import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
+import {
+  sessionOnly,
+  type PluginContext,
+} from "@termix-ssh/plugin-sdk/backend";
 import { ConfigError } from "./config.js";
 import { ConnectionError, type Connection } from "./connection.js";
 import { OpenBaoError } from "./openbao.js";
@@ -131,15 +138,12 @@ export function registerRoutes(
     }
     next();
   };
-  const notApiKey = (req: Request, res: Response, next: NextFunction) => {
-    if ((req as Request & { apiKeyId?: unknown }).apiKeyId) {
-      res.status(403).json({
-        error: "a Termix API key cannot do this; use the Termix app",
-      });
-      return;
-    }
-    next();
-  };
+  // Refuses a request that came with a Termix API key: a person must do it.
+  const notApiKey = sessionOnly() as unknown as (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => void;
   const admin = async (_req: Request, res: Response, next: NextFunction) => {
     if (!(await ctx.rbac.has(ADMIN_PERMISSION))) {
       res
@@ -150,6 +154,8 @@ export function registerRoutes(
     next();
   };
   const use = [signedIn, ctx.rbac.require("use") as never];
+  /** Routes that store or answer with a value: a person, never a key. */
+  const person = [signedIn, notApiKey, ctx.rbac.require("use") as never];
   const adminOnly = [signedIn, notApiKey, admin];
 
   function area(name: Section): AreaRef {
@@ -307,13 +313,13 @@ export function registerRoutes(
    *       400:
    *         description: A name, value or note that is not valid
    *       403:
-   *         description: Use secrets, or Manage shared secrets for a shared one, is missing
+   *         description: Use secrets, or Manage shared secrets for a shared one, is missing, or the call came with a Termix API key
    *       409:
    *         description: A secret with this name exists, or OpenBao is not connected
    */
   router.post(
     "/secrets",
-    ...use,
+    ...person,
     wrap(async (req, res) => {
       const input = body(req);
       const where = section(input.section);
@@ -373,13 +379,13 @@ export function registerRoutes(
    *       200:
    *         description: The secret's entry, without its value
    *       403:
-   *         description: Use secrets, or Manage shared secrets for a shared one, is missing
+   *         description: Use secrets, or Manage shared secrets for a shared one, is missing, or the call came with a Termix API key
    *       404:
    *         description: No secret has this name
    */
   router.put(
     "/secrets",
-    ...use,
+    ...person,
     wrap(async (req) => {
       const input = body(req);
       const where = section(input.section);
@@ -431,13 +437,13 @@ export function registerRoutes(
    *       200:
    *         description: "{ deleted: true }"
    *       403:
-   *         description: Use secrets, or Manage shared secrets for a shared one, is missing
+   *         description: Use secrets, or Manage shared secrets for a shared one, is missing, or the call came with a Termix API key
    *       404:
    *         description: No secret has this name
    */
   router.delete(
     "/secrets",
-    ...use,
+    ...person,
     wrap(async (req) => {
       const where = section(req.query.section);
       const name = checkName(req.query.name);
@@ -504,8 +510,7 @@ export function registerRoutes(
    */
   router.post(
     "/type",
-    ...use,
-    notApiKey,
+    ...person,
     wrap(async (req, res) => {
       res.set("Cache-Control", "no-store");
       res.set("Pragma", "no-cache");
