@@ -2,17 +2,18 @@
 
 ## 1.0.7
 
-For Termix 26.11.2 and later (plugin API 2.9). Termix 26.11.0 and 26.11.1 keep 1.0.6: this release does not run there, and they do not offer it.
+For Termix 26.12.0 and later (plugin API 2.9). Termix 26.11.x keeps 1.0.6: this release does not run there, and it does not offer it.
 
 ### Changed
 
 - OpenBao Secrets runs in its own process, and its tab, settings section, terminal toolbar button and side panel in sandboxed frames. What it does is the same as in 1.0.6.
-- The manifest asks for plugin API 2.9 and lists the hourly expiry sweep (`expiry-sweep`) in its `sandbox` block, as plugin API 2 needs. It needs Termix 26.11.2 or later.
-- Built with plugin SDK 2.11.0.
+- The manifest asks for plugin API 2.9 and lists the hourly expiry sweep (`expiry-sweep`) in its `sandbox` block, as plugin API 2 needs. It needs Termix 26.12.0 or later.
+- Built with plugin SDK 2.12.0.
 
 ### Security
 
-- **Termix API keys.** Termix 26.11.2 and later do not tell a plugin process whether a request came in on a Termix API key (`tmx_...`), so the admin's Connect, Disconnect and Test can't refuse an admin's API key as they do in 1.0.6 on Termix 26.11.0.
+- **Termix API keys.** Termix 26.12.0 tells a plugin when a request came with a Termix API key (`tmx_...`), and OpenBao Secrets refuses the key (403) with the SDK's `sessionOnly()` wherever a person must act: **Type a secret** and **Put in a variable** (`POST /type`), and the admin's Connect, Disconnect, Test connection and connection status (`/admin/...`), as 1.0.6 does on Termix 26.11.0.
+- Add, Replace value and Delete (`POST`, `PUT` and `DELETE /secrets`) are now refused for a Termix API key too: a script holding a key can no longer store, change or delete a secret. The list of names and metadata (`GET /secrets`) and `GET /status` never carry a value, and stay open to a key that may use secrets.
 
 ## 1.0.6
 

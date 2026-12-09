@@ -69,6 +69,16 @@ describe("connect with a wrapped token", () => {
       { apiKey: true },
     );
     expect(withKey.status).toBe(403);
+    for (const [method, path] of [
+      ["GET", "/admin/connection"],
+      ["POST", "/admin/disconnect"],
+      ["POST", "/admin/test"],
+    ] as const) {
+      const keyed = await server.call(method, path, undefined, {
+        apiKey: true,
+      });
+      expect(keyed.status, `${method} ${path}`).toBe(403);
+    }
     expect(
       (await server.call("GET", "/admin/connection", undefined, { user: null }))
         .status,

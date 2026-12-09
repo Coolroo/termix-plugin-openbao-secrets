@@ -242,6 +242,49 @@ describe("add, replace and delete", () => {
       (await server.call("GET", "/secrets", undefined, { user: null })).status,
     ).toBe(401);
   });
+
+  it("refuses a core API key, and changes nothing", async () => {
+    server = await connected();
+    const key = { apiKey: true };
+    const added = await server.call(
+      "POST",
+      "/secrets",
+      { section: "user", name: "api/key", value: VALUE },
+      key,
+    );
+    expect(added.status).toBe(403);
+    expect(server.bao.paths()).toEqual([]);
+
+    await server.call("POST", "/secrets", {
+      section: "user",
+      name: "api/key",
+      value: "v1",
+    });
+    const replaced = await server.call(
+      "PUT",
+      "/secrets",
+      { section: "user", name: "api/key", value: VALUE },
+      key,
+    );
+    expect(replaced.status).toBe(403);
+    const removed = await server.call(
+      "DELETE",
+      "/secrets?section=user&name=api%2Fkey",
+      undefined,
+      key,
+    );
+    expect(removed.status).toBe(403);
+    expect(server.bao.kv.get("termix/users/alice/api/key")).toMatchObject({
+      value: "v1",
+      versions: 1,
+    });
+    expect(auditText(server)).not.toContain(VALUE);
+
+    // Reading names and metadata is not a person's act: a key may list.
+    const listed = await server.call("GET", "/secrets", undefined, key);
+    expect(listed.status).toBe(200);
+    expect(JSON.stringify(listed.body)).not.toContain("v1");
+  });
 });
 
 describe("typing into a terminal", () => {

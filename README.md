@@ -44,7 +44,7 @@ Read the [docs](docs/index.md) to set it up and use it.
 
 ## Requirements
 
-Termix 26.11.2 or later (plugin API 2.9). On Termix 26.11.0 and 26.11.1, use OpenBao Secrets 1.0.6. OpenBao or HashiCorp Vault with a KV version 2 engine and the AppRole auth method, over https. **Type a secret** needs the SSH Terminal plugin.
+Termix 26.12.0 or later (plugin API 2.9). On Termix 26.11.x, use OpenBao Secrets 1.0.6. OpenBao or HashiCorp Vault with a KV version 2 engine and the AppRole auth method, over https. **Type a secret** needs the SSH Terminal plugin.
 
 <br />
 
