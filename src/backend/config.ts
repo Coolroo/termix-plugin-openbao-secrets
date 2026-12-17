@@ -6,6 +6,11 @@
  */
 
 import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
+import {
+  appPathLines,
+  keptLines,
+  parseAllowedAppPaths,
+} from "../shared/app-paths.js";
 
 export interface Config {
   /** The address without a trailing slash, e.g. https://bao.example:8200. */
@@ -134,54 +139,30 @@ export function validateSettings(
  * Create-only app secrets (1.0.5): a KV folder for other apps' secrets and
  * the `<app>/<host>` entries under it a plugin may add new fields to. Both
  * are empty by default, and the feature is off until an admin sets both.
+ * The entries' checks are shared with the settings editor.
  */
-export const MAX_ALLOWED_APP_PATHS = 200;
-const APP_SEGMENT = /^[A-Za-z0-9._-]{1,64}$/;
-
-/** One `<app>` or `<host>` part: letters, digits, '.', '_', '-'. */
-export function isAppSegment(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    APP_SEGMENT.test(value) &&
-    value !== "." &&
-    value !== ".."
-  );
-}
+export {
+  isAppSegment,
+  MAX_ALLOWED_APP_PATHS,
+  parseAllowedAppPaths,
+} from "../shared/app-paths.js";
 
 /**
- * The "Allowed app paths" setting: one `<app>/<host>` per line (commas
- * work too). Blank lines are skipped. Returns the entries, or a problem.
+ * 1.0.8 keeps "Allowed app paths" as a list in a json field. Core's
+ * settings page sends every value on Save, and refuses a 1.0.7 text in a
+ * json field (it is not JSON), which would stop every save of these
+ * settings. So the plugin turns a saved text into its list when it starts:
+ * one entry per line or comma, without blanks. An entry that is not
+ * `<app>/<host>` stays, so the editor marks its line and creating app
+ * secrets stays off until an admin fixes it. Returns whether it changed.
  */
-export function parseAllowedAppPaths(value: unknown): {
-  entries: string[];
-  problem: string | null;
-} {
-  if (value === undefined || value === null) {
-    return { entries: [], problem: null };
-  }
-  if (typeof value !== "string") {
-    return { entries: [], problem: "Enter one <app>/<host> per line" };
-  }
-  const entries: string[] = [];
-  for (const raw of value.split(/[\n,]/)) {
-    const entry = raw.trim();
-    if (!entry) continue;
-    const parts = entry.split("/");
-    if (parts.length !== 2 || !parts.every(isAppSegment)) {
-      return {
-        entries: [],
-        problem: `"${entry.slice(0, 80)}" is not <app>/<host>: two parts of letters, digits, '.', '_' and '-'`,
-      };
-    }
-    if (!entries.includes(entry)) entries.push(entry);
-  }
-  if (entries.length > MAX_ALLOWED_APP_PATHS) {
-    return {
-      entries: [],
-      problem: `At most ${MAX_ALLOWED_APP_PATHS} app paths`,
-    };
-  }
-  return { entries, problem: null };
+export async function migrateAllowedAppPaths(
+  ctx: PluginContext,
+): Promise<boolean> {
+  const saved = await ctx.settings.get<unknown>("allowedAppPaths");
+  if (typeof saved !== "string") return false;
+  await ctx.settings.set("allowedAppPaths", keptLines(appPathLines(saved)!));
+  return true;
 }
 
 /** Why an app secrets folder is refused next to the plugin's base path. */
@@ -223,7 +204,7 @@ export async function readAppsConfig(
   const saved = await ctx.settings.get<unknown>("appsBasePath");
   const appsBasePath = typeof saved === "string" ? saved.trim() || null : null;
   const parsed = parseAllowedAppPaths(
-    await ctx.settings.get<string>("allowedAppPaths"),
+    await ctx.settings.get<unknown>("allowedAppPaths"),
   );
   if (!appsBasePath || (!parsed.problem && parsed.entries.length === 0)) {
     return null;

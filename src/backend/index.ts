@@ -1,6 +1,6 @@
 import type { Router } from "express";
 import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
-import { validateSettings } from "./config.js";
+import { migrateAllowedAppPaths, validateSettings } from "./config.js";
 import { createConnection } from "./connection.js";
 import { createOpenBao } from "./openbao.js";
 import { createPluginAreas } from "./plugin-areas.js";
@@ -41,6 +41,15 @@ export async function activate(ctx: PluginContext) {
   const connection = createConnection(bao, state);
 
   ctx.settings.onValidate("admin", (values) => validateSettings(values));
+  try {
+    if (await migrateAllowedAppPaths(ctx)) {
+      ctx.log.info("allowed app paths: the saved text is now a list (1.0.8)");
+    }
+  } catch (error) {
+    ctx.log.warn(
+      `allowed app paths: could not turn the saved text into a list: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
   // A new address, CA or role means the token in memory may be for the old
   // one: forget it, and log in again on the next call.
   for (const key of CONNECTION_SETTINGS) {

@@ -50,7 +50,12 @@
     "allowedAppPaths": {
       "label": "Allowed app paths",
       "description": "One <app>/<host> per line, under the app secrets folder. Plugins may add a field there that does not exist yet; they never read or replace one. Empty: off.",
-      "placeholder": "my-app/my-host"
+      "placeholder": "my-app/my-host",
+      "line": "App path {{number}}",
+      "add": "Add path",
+      "remove": "Remove this path",
+      "problem": "Line {{number}}: {{problem}}",
+      "full": "At most {{count}} app paths"
     }
   },
   "status": {

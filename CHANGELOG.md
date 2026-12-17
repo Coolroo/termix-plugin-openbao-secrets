@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.8
+
+For Termix 26.12.0 and later (plugin API 2.9), as 1.0.7.
+
+### Changed
+
+- **Allowed app paths** is a list: one input per `<app>/<host>`, a button that removes each one and an **Add path** button, instead of one text box. Enter in the last line adds a line. Blank lines are never saved. A line that is not `<app>/<host>` says why under it, with its line number.
+- The setting is now stored as a list of strings in the hidden field `allowedAppPaths` (type `json`), and the list editor is the custom field `allowedAppPathsEditor`.
+- A text saved by 1.0.7 or older (one path per line or comma) becomes its list when 1.0.8 starts, blank lines left out. Termix's settings page sends every value on **Save**, and Termix refuses that text in a `json` field, so without this no setting of the plugin could be saved. A path that is not `<app>/<host>` stays in the list, its line says why, and creating app secrets stays off until an admin fixes it. The plugin still reads both forms.
+- When the server refuses a save, its message names the line, such as `Line 3: "nope" is not <app>/<host>`.
+- A settings write (a Runbooks settings step, or a script) sends the paths as a list, such as `["my-app/web-1", "other/host"]`. Termix refuses newline text for this field now: it is a `json` field, and such text is not JSON.
+
 ## 1.0.7
 
 For Termix 26.12.0 and later (plugin API 2.9). Termix 26.11.x keeps 1.0.6: this release does not run there, and it does not offer it.
