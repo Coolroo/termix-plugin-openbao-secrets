@@ -5,6 +5,7 @@ import {
   type TermixApp,
 } from "@termix-ssh/plugin-sdk/frontend";
 import { Button } from "@termix-ssh/plugin-sdk/ui";
+import { AllowedAppPathsSetting } from "./AllowedAppPathsSetting";
 import { ConnectionSetting } from "./ConnectionSetting";
 import { SecretPicker } from "./Picker";
 import { createSecretsTab, SecretsIcon } from "./SecretsTab";
@@ -87,6 +88,9 @@ export function activate(app: TermixApp): void {
   // The admin's Connection section in the plugin's settings (manifest
   // contributes.settings.admin, the "connection" custom field).
   app.registerSettingsComponent("connection", ConnectionSetting);
+  // "Allowed app paths" as one line per <app>/<host> (1.0.8), writing the
+  // hidden allowedAppPaths field.
+  app.registerSettingsComponent("allowed-app-paths", AllowedAppPathsSetting);
 
   // Opens the Secrets tab in pick mode on the terminal the user is in: for
   // the keybinding and the palette, which give no side panel to draw in.

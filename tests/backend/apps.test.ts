@@ -28,7 +28,7 @@ const KEY = "my-app/host-1";
 
 async function withApps(
   options: {
-    allowed?: string;
+    allowed?: string | string[];
     folder?: string;
     permissions?: string[];
   } = {},
@@ -88,6 +88,32 @@ describe("app paths settings", () => {
     });
   });
 
+  it("takes a list of strings (1.0.8), skipping blanks and repeats", () => {
+    expect(parseAllowedAppPaths([" a/b ", "", "c.d/e_f-1", "a/b"])).toEqual({
+      entries: ["a/b", "c.d/e_f-1"],
+      problem: null,
+    });
+    expect(parseAllowedAppPaths([])).toEqual({ entries: [], problem: null });
+  });
+
+  it("names the line at fault, in a list and in a text", () => {
+    expect(parseAllowedAppPaths(["a/b", "", "nope"])).toEqual({
+      entries: [],
+      problem: expect.stringMatching(/^Line 3: "nope" is not <app>\/<host>/),
+      line: 2,
+    });
+    expect(parseAllowedAppPaths("a/b\nx/y/z")).toMatchObject({
+      problem: expect.stringMatching(/^Line 2: "x\/y\/z"/),
+      line: 1,
+    });
+    expect(parseAllowedAppPaths(["a/b", 7])).toMatchObject({
+      problem: "Line 2: is not text",
+      line: 1,
+    });
+    // A list entry is one path: a comma in it is not a separator.
+    expect(parseAllowedAppPaths(["a/b,c/d"]).problem).toMatch(/^Line 1:/);
+  });
+
   it("refuses entries that are not exactly <app>/<host>", () => {
     for (const bad of [
       "a",
@@ -113,12 +139,38 @@ describe("app paths settings", () => {
       (_, index) => `app-${index}/host`,
     ).join("\n");
     expect(parseAllowedAppPaths(many).problem).toMatch(/At most/);
+    expect(parseAllowedAppPaths(many.split("\n")).problem).toMatch(/At most/);
+    expect(parseAllowedAppPaths({ a: "b" }).problem).toBe(
+      "Enter one <app>/<host> per line",
+    );
+  });
+
+  it("turns a 1.0.7 text into a list when the plugin starts (1.0.8)", async () => {
+    server = await withApps({
+      allowed: " my-app/host-1 \n\nother.app/host_2, nope\n",
+    });
+    expect(await server.mock.ctx.settings.get("allowedAppPaths")).toEqual([
+      "my-app/host-1",
+      "other.app/host_2",
+      "nope",
+    ]);
+    await server.close();
+    server = await withApps({ allowed: ["a/b"] });
+    expect(await server.mock.ctx.settings.get("allowedAppPaths")).toEqual([
+      "a/b",
+    ]);
   });
 
   it("validates both settings on save, and keeps the folder outside the base path", () => {
     expect(
       validateSettings({ appsBasePath: "apps", allowedAppPaths: "a/b" }),
     ).toEqual({});
+    expect(
+      validateSettings({ appsBasePath: "apps", allowedAppPaths: ["a/b"] }),
+    ).toEqual({});
+    expect(
+      validateSettings({ allowedAppPaths: ["a/b", "a"] }).allowedAppPaths,
+    ).toMatch(/^Line 2: "a" is not <app>\/<host>/);
     expect(validateSettings({ appsBasePath: "", allowedAppPaths: "" })).toEqual(
       {},
     );
@@ -206,6 +258,23 @@ describe("createAppField", () => {
       (call) => call.method === "POST" && call.path.startsWith("kv/data/apps"),
     );
     expect(JSON.parse(post!.init!.body as string).options).toEqual({ cas: 0 });
+  });
+
+  it("takes the allowed paths as a list (1.0.8), and refuses a path not in it", async () => {
+    server = await withApps({ allowed: ["other.app/host_2", "my-app/host-1"] });
+    const caller = await bindAs(server, "runbooks");
+    const result = await server.service("alice", (store) =>
+      store.createAppField(caller, "my-app", "host-1", "token", VALUE),
+    );
+    expect(result).toMatchObject({ created: "secret", version: 1 });
+    const error = await server
+      .service("alice", (store) =>
+        store.createAppField(caller, "my-app", "host-2", "token", VALUE),
+      )
+      .catch((caught: Error) => caught);
+    expect((error as Error).message).toBe(
+      "my-app/host-2 is not in the allowed app paths",
+    );
   });
 
   it("adds a new field to an existing secret with a merge patch at the current version", async () => {

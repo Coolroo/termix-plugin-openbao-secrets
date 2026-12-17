@@ -146,7 +146,9 @@ It only ever **creates**: it adds a field that does not exist yet. It never read
 
 2. In Settings, Plugins, **OpenBao Secrets**:
    - **App secrets folder**: the folder in the KV mount, like `apps`. It must be outside the base path. Empty: off.
-   - **Allowed app paths**: one `<app>/<host>` per line, like `my-app/web-1`. Each part is letters, digits, `.`, `_` and `-`. A plugin can create fields only at these paths. Empty: off.
+   - **Allowed app paths**: one `<app>/<host>` per line, like `my-app/web-1`: type it, press **Add path** (or Enter in the last line) for the next one, and remove a line with its bin button. Each part is letters, digits, `.`, `_` and `-`. A line that is not `<app>/<host>` says why under it. A plugin can create fields only at these paths. Empty: off.
+
+     The value is a list of strings in the setting `allowedAppPaths`, such as `["my-app/web-1", "other/host"]`; a settings write from a script or a Runbooks settings step sends that list. A value saved before 1.0.8 as text, one path per line, still works, and the editor shows it one path per line.
 
 3. Give the people who may do this the **Create app secrets** permission (admins have it by default). They also need **Use secrets**.
 
